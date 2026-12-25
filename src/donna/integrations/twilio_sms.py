@@ -120,6 +120,10 @@ class TwilioSMS:
         Returns:
             True if signature is valid, False otherwise.
         """
+        if not self._auth_token or not signature:
+            # An empty signing key would make signatures forgeable.
+            logger.warning("sms_signature_missing_token_or_signature")
+            return False
         try:
             from twilio.request_validator import RequestValidator
             validator = RequestValidator(self._auth_token)

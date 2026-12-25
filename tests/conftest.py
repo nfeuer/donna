@@ -437,6 +437,23 @@ async def auth_test_app_user_only(auth_test_app):
 
 
 @pytest.fixture(autouse=True)
+def _aioresponses_stream_writer(monkeypatch):
+    """Supply the ``stream_writer`` argument that aiohttp 3.14 requires.
+
+    aioresponses 0.7.9 does not pass it yet; delete this once it does.
+    """
+    import aioresponses.core
+    from aiohttp import ClientResponse
+
+    class _MockedResponse(ClientResponse):
+        def __init__(self, *args, **kwargs):
+            kwargs.setdefault("stream_writer", MagicMock(output_size=0))
+            super().__init__(*args, **kwargs)
+
+    monkeypatch.setattr(aioresponses.core, "ClientResponse", _MockedResponse)
+
+
+@pytest.fixture(autouse=True)
 def _reset_default_tool_registry():
     """Clear DEFAULT_TOOL_REGISTRY between tests to prevent cross-test leakage."""
     from donna.skills.tools import DEFAULT_TOOL_REGISTRY

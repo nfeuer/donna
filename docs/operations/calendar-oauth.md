@@ -7,7 +7,7 @@ Spec: `spec_v3.md` §3.2.2 (Calendar direct API), §12.1 (integration status).
 ## How auth works
 
 - `config/google_credentials.json` — the OAuth **client** ("installed" app type).
-- `config/token.json` — the authorized-user token: short-lived access token
+- `config/token.json` (written owner-only, `0600`) — the authorized-user token: short-lived access token
   plus a long-lived **refresh token**.
 - On boot, `GoogleCalendarClient.authenticate()` loads `token.json`, refreshes
   the access token if expired, and **writes the refreshed token back** to the

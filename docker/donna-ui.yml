@@ -9,7 +9,9 @@ services:
     container_name: donna-ui
     restart: unless-stopped
     ports:
-      - "8400:8400"
+      # Loopback-only: the console skips sign-in for requests that start on this
+      # host. From another machine use `ssh -L 8400:localhost:8400 <host>`.
+      - "127.0.0.1:8400:8400"
     networks:
       - homelab
     logging:

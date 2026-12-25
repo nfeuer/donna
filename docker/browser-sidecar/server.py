@@ -19,10 +19,13 @@ import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import structlog
 from aiohttp import web
 from playwright.async_api import async_playwright
+
+from egress_proxy import start_egress_proxy
 
 # ---------------------------------------------------------------------------
 # Configuration
@@ -31,6 +34,8 @@ from playwright.async_api import async_playwright
 DATA_DIR = Path(os.environ.get("BROWSER_DATA_DIR", "/data/browser"))
 SCREENSHOTS_DIR = DATA_DIR / "screenshots"
 PORT = int(os.environ.get("BROWSER_PORT", "3100"))
+
+EGRESS_PROXY_URL = web.AppKey("egress_proxy_url", str)
 
 # Limit concurrent Chromium instances to avoid resource exhaustion.
 _browser_semaphore = asyncio.Semaphore(3)
@@ -46,6 +51,9 @@ CHROMIUM_ARGS = [
     "--no-default-browser-check",
     "--disable-dev-shm-usage",
     "--lang=en-US",
+    # WebRTC would otherwise send UDP directly, around the egress proxy.
+    "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+    "--webrtc-ip-handling-policy=disable_non_proxied_udp",
 ]
 
 DEFAULT_USER_AGENT = (
@@ -222,6 +230,8 @@ async def handle_extract_text(request: web.Request) -> web.Response:
 
     if not url:
         return _error_response("'url' field is required", "validation_error", 0, status=400)
+    if urlsplit(url).scheme.lower() not in ("http", "https"):
+        return _error_response("only http(s) URLs are allowed", "validation_error", 0, status=400)
 
     request_id = str(uuid.uuid4())
     timestamp = _now_iso()
@@ -237,7 +247,11 @@ async def handle_extract_text(request: web.Request) -> web.Response:
         async with _browser_semaphore:
             async with async_playwright() as pw:
                 for channel in ["chrome", None]:
-                    launch_kw = {"headless": True, "args": CHROMIUM_ARGS}
+                    launch_kw = {
+                        "headless": True,
+                        "args": CHROMIUM_ARGS,
+                        "proxy": {"server": request.app[EGRESS_PROXY_URL]},
+                    }
                     if channel:
                         launch_kw["channel"] = channel
                     browser = await pw.chromium.launch(**launch_kw)
@@ -352,6 +366,8 @@ async def handle_screenshot(request: web.Request) -> web.Response:
 
     if not url:
         return _error_response("'url' field is required", "validation_error", 0, status=400)
+    if urlsplit(url).scheme.lower() not in ("http", "https"):
+        return _error_response("only http(s) URLs are allowed", "validation_error", 0, status=400)
 
     request_id = str(uuid.uuid4())
     timestamp = _now_iso()
@@ -367,7 +383,11 @@ async def handle_screenshot(request: web.Request) -> web.Response:
         async with _browser_semaphore:
             async with async_playwright() as pw:
                 for channel in ["chrome", None]:
-                    launch_kw = {"headless": True, "args": CHROMIUM_ARGS}
+                    launch_kw = {
+                        "headless": True,
+                        "args": CHROMIUM_ARGS,
+                        "proxy": {"server": request.app[EGRESS_PROXY_URL]},
+                    }
                     if channel:
                         launch_kw["channel"] = channel
                     browser = await pw.chromium.launch(**launch_kw)
@@ -828,8 +848,15 @@ async def handle_static_screenshot(request: web.Request) -> web.Response:
 # ---------------------------------------------------------------------------
 
 
+async def _egress_proxy_ctx(app: web.Application):
+    server, app[EGRESS_PROXY_URL] = await start_egress_proxy()
+    yield
+    server.close()
+
+
 def build_app() -> web.Application:
     app = web.Application()
+    app.cleanup_ctx.append(_egress_proxy_ctx)
     app.router.add_post("/extract-text", handle_extract_text)
     app.router.add_post("/screenshot", handle_screenshot)
     app.router.add_get("/gallery", handle_gallery)

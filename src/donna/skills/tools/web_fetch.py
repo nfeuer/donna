@@ -7,6 +7,8 @@ from typing import Any
 import httpx
 import structlog
 
+from donna.skills.tools._url_guard import PublicOnlyTransport
+
 logger = structlog.get_logger()
 
 MAX_BODY_CHARS = 200_000
@@ -23,7 +25,12 @@ async def web_fetch(
 ) -> dict[str, Any]:
     """Fetch a URL. Returns {status_code, headers, body, truncated}."""
     try:
-        async with httpx.AsyncClient(timeout=timeout_s, follow_redirects=True) as client:
+        async with httpx.AsyncClient(
+            timeout=timeout_s,
+            follow_redirects=True,
+            transport=PublicOnlyTransport(),
+            trust_env=False,
+        ) as client:
             if method.upper() == "GET":
                 resp = await client.get(url)
             else:

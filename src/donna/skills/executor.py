@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Any
 import jinja2
 import structlog
 import yaml
+from jinja2.sandbox import SandboxedEnvironment
 
 from donna.skills.alerting import FallbackAlert, emit_fallback_alert
 from donna.skills.dsl import DSLError, expand_for_each
@@ -148,7 +149,8 @@ class SkillExecutor:
         # Strong references to fire-and-forget shadow sampling tasks so
         # they are not garbage-collected before completion.
         self._shadow_sampling_tasks: set[asyncio.Task[None]] = set()
-        self._jinja = jinja2.Environment(
+        # Skill templates can be model-drafted, so they never get plain Jinja.
+        self._jinja = SandboxedEnvironment(
             autoescape=False,
             undefined=jinja2.StrictUndefined,
         )

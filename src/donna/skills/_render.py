@@ -9,8 +9,10 @@ import re
 from typing import Any
 
 import jinja2
+from jinja2.sandbox import SandboxedEnvironment
 
-_JINJA = jinja2.Environment(
+# Skill templates can be model-drafted, so they never get plain Jinja.
+_JINJA = SandboxedEnvironment(
     autoescape=False,
     undefined=jinja2.StrictUndefined,
 )

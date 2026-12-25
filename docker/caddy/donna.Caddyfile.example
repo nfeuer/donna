@@ -1,3 +1,6 @@
+# If a tunnel or CDN sits in front of Caddy, set `servers { trusted_proxies ... }`
+# and forward {client_ip} instead of {remote_host} below. Otherwise the API sees
+# only the tunnel's address and refuses sign-in.
 donna.houseoffeuer.com {
     encode gzip zstd
 
@@ -11,6 +14,7 @@ donna.houseoffeuer.com {
         }
     }
 
+    # The console's data routes require sign-in for anyone arriving here.
     handle {
         reverse_proxy donna-ui:8400
     }

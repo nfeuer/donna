@@ -15,6 +15,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from donna.integrations.token_store import write_token
+
 
 @dataclass
 class ValidatorResult:
@@ -343,7 +345,7 @@ async def validate_google_calendar_token(env: dict[str, str]) -> ValidatorResult
                 flow = InstalledAppFlow.from_client_secrets_file(str(creds_path), scopes)
                 creds = flow.run_local_server(port=0)
 
-            token_path.write_text(creds.to_json())
+            write_token(token_path, creds.to_json())
 
         return ValidatorResult(True, f"Token saved to {token_path}")
     except ImportError:

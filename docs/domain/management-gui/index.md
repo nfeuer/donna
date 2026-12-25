@@ -13,7 +13,7 @@ Developer-facing control panel for monitoring, debugging, and configuring the Do
 | Charts | Recharts | Time series, bar, area, pie charts |
 | HTTP Client | Axios | Proxied through Vite in dev |
 | Backend | FastAPI (existing app, extended) | New `/admin/*` routes on port 8200 |
-| Deployment | Docker (nginx) + compose | Port 8400 in production |
+| Deployment | Docker (nginx) + compose | Port 8400 in production, bound to loopback. From another machine: `ssh -L 8400:localhost:8400 <host>`, then open `http://localhost:8400`. |
 | Dev server | Vite | Port 5173, proxies to FastAPI |
 
 ## Architecture

@@ -10,7 +10,7 @@ import hashlib
 from typing import Any
 
 import structlog
-from fastapi import APIRouter, Request, status
+from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel
 
@@ -21,6 +21,8 @@ from donna.api.auth import (
     trusted_proxies,
     verification_tokens,
 )
+from donna.api.auth.config import RateLimit
+from donna.api.auth.rate_limit import SlidingWindowLimiter, client_key
 
 logger = structlog.get_logger()
 router = APIRouter()
@@ -40,12 +42,54 @@ _GENERIC_ACCEPTED = {
 }
 
 
+def _enforce_rate_limit(
+    request: Request, route: str, limit: RateLimit, *, email: str | None = None
+) -> None:
+    """Raise 429 once the client (or target email) exceeds ``limit``.
+
+    Raises 403 if the proxies did not pass on the visitor's own address.
+    """
+    state = request.app.state
+    limiter: SlidingWindowLimiter | None = getattr(state, "auth_rate_limiter", None)
+    if limiter is None:
+        limiter = state.auth_rate_limiter = SlidingWindowLimiter()
+    client_host = trusted_proxies.client_ip(
+        request, trusted_proxies=state.auth_config.trusted_proxies
+    )
+    if trusted_proxies.is_shared_proxy_address(
+        request, client_host, trusted_proxies=state.auth_config.trusted_proxies
+    ):
+        # Trusting this address would trust every visitor behind the proxy.
+        logger.error("auth_client_address_unknown", route=route, ip=client_host)
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"error": "client_address_unknown"},
+        )
+    allowed = limiter.allow(route, client_key(client_host), limit)
+    if allowed and email is not None:
+        allowed = limiter.allow(f"{route}:email", email, limit)
+    if not allowed:
+        logger.warning("auth_rate_limited", route=route, ip=client_host)
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail={"error": "rate_limited"},
+            headers={"Retry-After": str(limit.window_seconds)},
+        )
+
+
 @router.post("/request-access", status_code=status.HTTP_202_ACCEPTED)
 async def request_access(body: RequestAccessBody, request: Request) -> dict[str, Any]:
     ctx = request.app.state.auth_context
     cfg = request.app.state.auth_config
-
     raw_email = body.email
+    # Applied before the allowlist check so the response reveals nothing.
+    _enforce_rate_limit(
+        request,
+        "request_access",
+        cfg.ip_gate.rate_limit_request_access,
+        email=email_allowlist.normalize_email(raw_email),
+    )
+
     if not email_allowlist.is_valid_email(raw_email):
         logger.info(
             "auth_request_access_invalid_email",
@@ -91,6 +135,7 @@ async def _consume_verification_token(request: Request, token: str) -> tuple[boo
     """
     ctx = request.app.state.auth_context
     cfg = request.app.state.auth_config
+    _enforce_rate_limit(request, "verify", cfg.ip_gate.rate_limit_verify)
 
     client_host = trusted_proxies.client_ip(request, trusted_proxies=cfg.trusted_proxies)
     record = await verification_tokens.validate(ctx.conn, token=token, ip=client_host)

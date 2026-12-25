@@ -91,7 +91,7 @@ Tools live in `src/donna/skills/tools/` and are registered into the `ToolRegistr
 
 | Tool | Dependency | Always registered? |
 |------|------------|--------------------|
-| `web_fetch` | None | Yes |
+| `web_fetch` (public internet addresses only) | None | Yes |
 | `rss_fetch` | None | Yes |
 | `html_extract` | None | Yes |
 | `browser_extract_text` | None | Yes |
