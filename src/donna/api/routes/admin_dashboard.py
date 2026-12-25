@@ -7,7 +7,7 @@ Provides aggregated metrics for:
 - Cost analytics (from invocation_log via CostTracker)
 - Quality warnings (low quality_score invocations)
 
-All endpoints are unauthenticated — admin-only, local dev tool.
+All endpoints require admin authentication (see ``donna.api.auth.admin_router``).
 """
 
 from __future__ import annotations

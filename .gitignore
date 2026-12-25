@@ -32,7 +32,7 @@ token*.json
 *.pem
 
 # Logs
-logs/
+/logs/
 *.log
 
 # OS

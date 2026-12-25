@@ -73,9 +73,9 @@
     },
     {
       "id": "t2-006",
-      "input": "Start thinking about birthday party ideas for Lily, her birthday is April 15th",
+      "input": "Start thinking about birthday party ideas for Maya, her birthday is April 15th",
       "expected": {
-        "title": "Plan birthday party for Lily",
+        "title": "Plan birthday party for Maya",
         "domain": "family",
         "priority": 2,
         "deadline_type": "soft",

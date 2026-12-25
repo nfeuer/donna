@@ -3,11 +3,10 @@
 The canonical install instructions live at the repo root:
 
 - [`SETUP.md`](https://github.com/nfeuer/donna/blob/main/SETUP.md) — prerequisites, OS setup, Python + Docker, first-boot.
-- [`INSTALL_DAY.md`](https://github.com/nfeuer/donna/blob/main/INSTALL_DAY.md) — hour-by-hour playbook for hardware install day.
 
-These files contain many relative cross-references to repo assets, so they
-are **linked** rather than embedded here. Open them on GitHub or clone the
-repo and read them in place.
+This file contains many relative cross-references to repo assets, so it
+is **linked** rather than embedded here. Open it on GitHub or clone the
+repo and read it in place.
 
 ## Minimal Quickstart
 

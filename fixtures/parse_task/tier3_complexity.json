@@ -45,7 +45,7 @@
     },
     {
       "id": "t3-004",
-      "input": "I need to move the nursery to the bigger bedroom. That means painting the room, moving the furniture, setting up the crib, and baby-proofing everything. Lily's due date is in 6 weeks.",
+      "input": "I need to move the nursery to the bigger bedroom. That means painting the room, moving the furniture, setting up the crib, and baby-proofing everything. Maya's due date is in 6 weeks.",
       "expected": {
         "title": "Move nursery to bigger bedroom",
         "domain": "family",

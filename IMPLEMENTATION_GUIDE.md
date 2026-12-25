@@ -16,7 +16,6 @@ This document is the **procedural companion to `spec_v3.md`**. The spec is canon
 
 - `spec_v3.md` — canonical design (v3.1 synced to production in commit `47a1a5f`).
 - `SETUP.md` — hands-on install walkthrough with third-party signup steps.
-- `INSTALL_DAY.md` — hour-by-hour playbook for hardware install day.
 - `CLAUDE.md` — contributor conventions and budget rules.
 - `docs/architecture/overview.md` — narrative architecture tour.
 
@@ -847,7 +846,6 @@ mypy src/donna/
 
 - `spec_v3.md` — canonical design
 - `SETUP.md` — install walkthrough
-- `INSTALL_DAY.md` — hardware install-day playbook
 - `RECOVERY.md` — backup and disaster recovery
 - `CLAUDE.md` — contributor conventions
 - `docs/architecture/overview.md` — architecture tour
