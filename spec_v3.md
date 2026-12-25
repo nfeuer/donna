@@ -4108,7 +4108,12 @@ documents the production auth stack (`src/donna/api/auth/`).
     inter-service calls (e.g. the Ollama container → orchestrator).
 -   **Trusted proxies** (`trusted_proxies.py`) -- safe
     `X-Forwarded-For` handling for the Caddy edge in
-    `docker/caddy/`.
+    `docker/caddy/`. The client is the rightmost entry that is not
+    itself a trusted proxy.
+-   **Internal access** -- requests from `internal_cidrs` skip
+    sign-in. This never applies to a request that came through the
+    public edge (`X-Forwarded-Host` or `CF-Connecting-IP` present).
+    Services without their own login publish loopback-only ports.
 -   **Dependencies & router factory** (`dependencies.py`,
     `router_factory.py`) -- FastAPI composition so individual
     admin routes declare their auth requirements (Immich login,

@@ -21,6 +21,7 @@ from typing import Any, cast
 import structlog
 
 from donna.config import CalendarConfig
+from donna.integrations.token_store import write_token
 
 logger = structlog.get_logger()
 
@@ -205,7 +206,7 @@ class GoogleCalendarClient:
                             "<config_dir>'. See docs/operations/calendar-oauth.md.",
                             reason="refresh_rejected",
                         ) from exc
-                    token_path.write_text(creds.to_json())
+                    write_token(token_path, creds.to_json())
                 elif os.environ.get("DONNA_HEADLESS", "").lower() in ("1", "true"):
                     raise CalendarAuthError(
                         "Google Calendar token is missing or expired and cannot "
@@ -222,7 +223,7 @@ class GoogleCalendarClient:
                         str(client_secrets), scopes
                     )
                     creds = flow.run_local_server(port=0)
-                    token_path.write_text(creds.to_json())
+                    write_token(token_path, creds.to_json())
 
             return build("calendar", "v3", credentials=creds)
 

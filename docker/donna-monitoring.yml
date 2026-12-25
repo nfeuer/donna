@@ -10,7 +10,8 @@ services:
       - donna-loki-data:/loki
       - ./loki/local-config.yaml:/etc/loki/local-config.yaml:ro
     ports:
-      - "3100:3100"
+      # Loopback-only: Loki has no login; containers use the homelab Docker network.
+      - "127.0.0.1:3100:3100"
     command: -config.file=/etc/loki/local-config.yaml
     networks:
       - homelab

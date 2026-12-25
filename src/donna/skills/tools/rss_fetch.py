@@ -19,6 +19,8 @@ import feedparser
 import httpx
 import structlog
 
+from donna.skills.tools._url_guard import PublicOnlyTransport
+
 logger = structlog.get_logger()
 
 
@@ -27,7 +29,12 @@ class RssFetchError(Exception):
 
 
 async def _http_get(url: str, timeout_s: float) -> str:
-    async with httpx.AsyncClient(timeout=timeout_s, follow_redirects=True) as c:
+    async with httpx.AsyncClient(
+        timeout=timeout_s,
+        follow_redirects=True,
+        transport=PublicOnlyTransport(),
+        trust_env=False,
+    ) as c:
         resp = await c.get(url)
         resp.raise_for_status()
         return resp.text

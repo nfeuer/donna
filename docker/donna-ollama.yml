@@ -12,7 +12,8 @@ services:
     volumes:
       - ${DONNA_DATA_PATH}/models:/root/.ollama
     ports:
-      - "11434:11434"
+      # Loopback-only: Ollama has no login; containers use the homelab Docker network.
+      - "127.0.0.1:11434:11434"
     deploy:
       resources:
         reservations:

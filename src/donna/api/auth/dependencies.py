@@ -45,6 +45,24 @@ def _immich_bearer_from_request(request: Request) -> str | None:
     return header or None
 
 
+def _internal_cidrs_for(request: Request, ctx: AuthContext) -> list[Any]:
+    """Networks allowed to skip sign-in; none for publicly proxied requests."""
+    if trusted_proxies.came_through_edge(request):
+        return []
+    return list(ctx.auth_config.internal_cidrs)
+
+
+def _reject_shared_proxy_address(
+    request: Request, ip: str, proxies: list[Any]
+) -> None:
+    """Deny when the proxies hid who the public visitor is."""
+    if trusted_proxies.is_shared_proxy_address(request, ip, trusted_proxies=proxies):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"error": "client_address_unknown"},
+        )
+
+
 async def _resolve_user_id(
     request: Request,
     ctx: AuthContext,
@@ -67,9 +85,10 @@ async def _resolve_user_id(
             return str(row["user_id"])
 
     ip = trusted_proxies_module_client_ip(request, trusted_proxies)
+    _reject_shared_proxy_address(request, ip, trusted_proxies)
     result = await ip_gate.check_ip_access(
         ctx.conn, ip, service="donna",
-        internal_cidrs=ctx.auth_config.internal_cidrs,
+        internal_cidrs=_internal_cidrs_for(request, ctx),
     )
     if result["action"] != "allow":
         raise HTTPException(
@@ -117,18 +136,20 @@ async def _resolve_admin_user_id(
     trusted_proxies: list[Any],
 ) -> str:
     ip = trusted_proxies_module_client_ip(request, trusted_proxies)
+    _reject_shared_proxy_address(request, ip, trusted_proxies)
     result = await ip_gate.check_ip_access(
         ctx.conn, ip, service="admin",
-        internal_cidrs=ctx.auth_config.internal_cidrs,
+        internal_cidrs=_internal_cidrs_for(request, ctx),
     )
     if result["action"] != "allow":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={"error": "ip_not_trusted_admin", "step": "request_access"},
         )
-    # Internal network requests (e.g. management UI proxy) are trusted by
-    # network position — skip Immich bearer check and resolve to the
-    # default admin user.
+    # Requests that start on the Docker network or the host itself (the
+    # loopback-bound management UI) are trusted by network position — skip
+    # the Immich bearer check and resolve to the default admin user.
+    # Publicly proxied requests never reach this branch.
     if result.get("reason") == "internal_cidr":
         default_uid = os.environ.get("DONNA_DEFAULT_USER_ID", "admin")
         return default_uid

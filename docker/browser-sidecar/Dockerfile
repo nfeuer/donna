@@ -19,7 +19,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt && \
     playwright install chromium
 
-COPY server.py .
+COPY server.py egress_proxy.py ./
 
 EXPOSE 3100
 ENV BROWSER_DATA_DIR=/data/browser

@@ -30,6 +30,7 @@ from typing import Any, cast
 import structlog
 
 from donna.config import EmailConfig
+from donna.integrations.token_store import write_token
 
 logger = structlog.get_logger()
 
@@ -107,7 +108,7 @@ class GmailClient:
                         str(client_secrets), scopes
                     )
                     creds = flow.run_local_server(port=0)
-                token_path.write_text(creds.to_json())
+                write_token(token_path, creds.to_json())
 
             return build("gmail", "v1", credentials=creds)
 

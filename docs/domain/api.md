@@ -23,7 +23,8 @@ The application lifecycle (managed via FastAPI's `lifespan` context) initializes
 | Email allowlist | Only Immich-provisioned users can request access. Synced from Immich admin API on startup and every 15 minutes. Empty-response protection prevents lockout. |
 | Verification tokens | Single-use magic-link tokens bound to the requesting IP. SHA-256 stored; 15-minute expiry. |
 | Service keys | Argon2-hashed shared secrets for inter-service calls (e.g., Ollama container). Requires internal CIDR source and no `X-Forwarded-Host`. |
-| Trusted proxies | Safe `X-Forwarded-For` parsing. Returns the rightmost non-proxy entry, matching Caddy's append behavior. |
+| Trusted proxies | Safe `X-Forwarded-For` parsing. Walks right to left and returns the first entry that is not a trusted proxy, so chained proxies resolve to the real client. |
+| Internal access | Requests from `internal_cidrs` skip sign-in, unless they came through the public edge (`X-Forwarded-Host` or `CF-Connecting-IP` present). |
 
 ## Architecture
 
@@ -60,7 +61,7 @@ flowchart TD
     ValidateToken -->|Valid| Authenticated["Return user_id"]
     ValidateToken -->|Invalid| IPCheck
 
-    DeviceCheck -->|No| IPCheck{"IP in internal CIDR?"}
+    DeviceCheck -->|No| IPCheck{"IP in internal CIDR and not via public edge?"}
     IPCheck -->|Yes| DefaultAdmin["Return default admin user"]
     IPCheck -->|No| IPGateCheck{"IP trusted?"}
     IPGateCheck -->|Trusted| ImmichBearer{"Immich bearer present?"}
@@ -118,7 +119,7 @@ All auth behavior is driven by `config/auth.yaml`:
 |---------|----------|
 | `ip_gate` | Default trust duration, allowed durations, rate limits per IP (request_access: 5/hour, verify: 10/10min) |
 | `trusted_proxies` | CIDR list for X-Forwarded-For parsing (default: `172.20.0.0/16` Docker network) |
-| `internal_cidrs` | Networks that bypass IP gate challenge (same Docker network) |
+| `internal_cidrs` | Networks that skip sign-in when the request did not come through the public edge (same Docker network) |
 | `immich` | Internal/external URLs, admin API key env var, cache TTL (60s), sync interval (900s) |
 | `device_tokens` | Sliding window (90 days), absolute max (365 days), max per user (10) |
 | `email` | From address, subject line, verify URL base, token expiry (15 min) |
