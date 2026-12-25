@@ -24,7 +24,7 @@
     },
     {
       "id": "p2-004",
-      "input": {"title": "Research birthday party venues", "description": "Lily's birthday is April 15th", "domain": "family", "deadline": "2026-04-15T00:00:00", "deadline_type": "soft", "reschedule_count": 0},
+      "input": {"title": "Research birthday party venues", "description": "Maya's birthday is April 15th", "domain": "family", "deadline": "2026-04-15T00:00:00", "deadline_type": "soft", "reschedule_count": 0},
       "expected": {"priority": 2},
       "notes": "Family task but soft deadline well in advance, research phase"
     },

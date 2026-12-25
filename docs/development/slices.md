@@ -34,4 +34,5 @@ repo root under
 | 24 | Escalation hardening — iteration caps, depth limits, validation tightening, observability panels |
 
 Each slice file contains narrative + acceptance bullets. The
-`VERIFICATION_REPORT.md` at the repo root audits delivery.
+[slice verification report](https://github.com/nfeuer/donna/blob/main/docs/superpowers/specs/archive/2026-04-03-slice-verification-report.md)
+audits delivery of slices 0–10.

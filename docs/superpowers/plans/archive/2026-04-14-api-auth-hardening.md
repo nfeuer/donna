@@ -3788,7 +3788,7 @@ Append:
 ```bash
 # --- Auth ---
 IMMICH_ADMIN_API_KEY=<create an admin API key in Immich with "read users" scope>
-DONNA_BOOTSTRAP_ADMIN_EMAIL=nickfeuer@gmail.com
+DONNA_BOOTSTRAP_ADMIN_EMAIL=admin@example.com
 # DONNA_CORS_ORIGINS must be a concrete list or left unset (same-origin via Caddy).
 # DONNA_CORS_ORIGINS=
 ```
